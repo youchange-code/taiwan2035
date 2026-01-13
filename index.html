@@ -5,17 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>TAIWAN 2035: Project Hedgehog</title>
     
-    <!-- React & ReactDOM (核心引擎) -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-    
-    <!-- Babel (讓瀏覽器看懂 JSX) -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    
-    <!-- Tailwind CSS (樣式設計) -->
+    <!-- Tailwind CSS (樣式) -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Fonts -->
+    <!-- 字型 -->
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
     <style>
@@ -34,48 +27,112 @@
             position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 50;
         }
         
+        /* 動畫效果 */
         @keyframes blink { 50% { opacity: 0; } }
         .typing-cursor::after { content: '|'; animation: blink 1s step-end infinite; }
-        button:active { transform: scale(0.98); }
         
-        /* Loading Text */
-        #loading-text {
-            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            color: #22c55e; font-family: monospace; font-size: 14px;
+        .modal-enter { animation: modalIn 0.3s ease-out forwards; }
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
+
+        /* 隱藏元素工具 */
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <!-- 如果 JS 失敗，會顯示這個 Loading -->
-    <div id="root"><div id="loading-text">> SYSTEM INITIALIZING...</div></div>
 
-    <script type="text/babel">
-        const { useState, useEffect } = React;
+    <!-- 背景特效 -->
+    <div class="scanline"></div>
+    <div class="fixed inset-0 opacity-20 pointer-events-none" style="background-image: linear-gradient(rgba(50, 255, 50, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(50, 255, 50, 0.05) 1px, transparent 1px); background-size: 30px 30px;"></div>
 
-        // --- 內建圖示組件 (解決黑畫面問題) ---
-        const Icons = {
-            Shield: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
-            Wifi: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>,
-            Gavel: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>,
-            Hammer: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25V2.75A2.75 2.75 0 0 0 16 0h-2.25c-.85 0-1.65.33-2.25.93L10.25 2.18"/><path d="M7 8l-4 4"/></svg>,
-            ChevronRight: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>,
-            X: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-            Crosshair: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>,
-            Cpu: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>,
-            Zap: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
-            Lock: ({size=24, className=""}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        };
+    <!-- 開場動畫 (Intro Screen) -->
+    <div id="intro-screen" class="fixed inset-0 bg-[#050505] z-50 flex flex-col items-center justify-center p-4">
+        <div id="typing-text" class="max-w-md w-full font-mono text-green-500 text-sm mb-8 h-20 whitespace-pre-line leading-relaxed typing-cursor"></div>
+        <button onclick="startApp()" class="group relative px-8 py-4 bg-transparent border border-green-500 text-green-500 rounded active:bg-green-500 active:text-black transition-colors">
+            <span class="font-bold text-lg tracking-widest flex items-center gap-2 font-sci-fi">
+                ENTER SYSTEM 
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+        </button>
+    </div>
 
-        // Data Structure
+    <!-- 主程式 (Main App) -->
+    <div id="main-app" class="hidden min-h-screen pb-12 relative">
+        <!-- 導航列 -->
+        <nav class="sticky top-0 z-40 bg-[#050505]/90 backdrop-blur border-b border-white/10 px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 bg-yellow-500 rounded flex items-center justify-center text-black font-black text-xs">TW</div>
+                <span class="font-bold text-white tracking-wider text-sm font-sci-fi">HEDGEHOG <span class="text-yellow-500">2035</span></span>
+            </div>
+            <div class="text-[10px] text-yellow-500 font-mono">@youchange.cansee</div>
+        </nav>
+
+        <main class="px-4 py-8 max-w-5xl mx-auto space-y-8 relative z-10">
+            <!-- 標題區 -->
+            <div class="text-center space-y-4">
+                <div class="inline-block px-3 py-1 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-mono tracking-widest rounded-full">
+                    <svg class="inline mr-1" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> CLASSIFIED
+                </div>
+                <h1 class="text-3xl md:text-5xl font-black text-white leading-tight">
+                    打造全球最硬<br/>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500">最聰明的刺蝟島</span>
+                </h1>
+                <p class="text-gray-400 text-sm md:text-base max-w-2xl mx-auto">
+                    「我們不是在準備打仗，我們是在準備讓對方<span class="text-white font-bold border-b border-yellow-500">不敢打</span>。」
+                </p>
+            </div>
+
+            <!-- 卡片區 (Cards Container) -->
+            <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Javascript 會自動把卡片生在這裡 -->
+            </div>
+
+            <!-- 李鴻源觀點區 -->
+            <div class="rounded-xl border border-purple-500/30 bg-purple-900/10 p-6 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 opacity-10 text-purple-500">
+                    <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1V4"/><path d="M15 1V4"/><path d="M9 20V23"/><path d="M15 20V23"/><path d="M20 9H23"/><path d="M20 14H23"/><path d="M1 9H4"/><path d="M1 14H4"/></svg>
+                </div>
+                <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2 relative z-10">
+                    <svg class="text-yellow-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    李鴻源觀點整合
+                </h2>
+                <div class="space-y-4 relative z-10">
+                    <div>
+                        <h3 class="text-purple-400 font-bold text-sm mb-1">拒絕低成本成癮</h3>
+                        <p class="text-gray-400 text-xs leading-relaxed">徹底檢討「低水電、低工資」換出口的模式，這導致企業不轉型，利潤未分配給員工。</p>
+                    </div>
+                    <div>
+                        <h3 class="text-purple-400 font-bold text-sm mb-1">技職尊嚴復興</h3>
+                        <p class="text-gray-400 text-xs leading-relaxed">縮減無效大學學歷，讓「水電技師、焊接師」薪資高於行政文員。給年輕人未來感。</p>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="text-center py-6 text-[10px] text-gray-600 font-mono">
+                TAIWAN 2035 SURVIVAL ROADMAP<br/>DESIGNED BY @youchange.cansee
+            </footer>
+        </main>
+    </div>
+
+    <!-- 彈出視窗 (Modal) -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/80 backdrop-blur-sm" onclick="closeModal()">
+        <div id="modal-content" class="bg-[#0a0a12] w-full max-w-2xl h-[85vh] md:h-auto md:max-h-[85vh] rounded-t-2xl md:rounded-xl border shadow-2xl overflow-hidden flex flex-col modal-enter" onclick="event.stopPropagation()">
+            <!-- JS 會填入這裡的內容 -->
+        </div>
+    </div>
+
+    <script>
+        // 資料設定
         const STRATEGIES = [
             {
                 id: 'defense',
                 title: '國防硬實力',
                 subtitle: '讓敵人不敢開戰',
                 color: 'red',
-                icon: <Icons.Shield size={32} />,
+                icon: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
                 stats: { label: 'ATK', value: 99, max: 100 },
-                desc: '專業化 + 不對稱 + 全民韌性',
                 details: [
                     { sub: '後備革命', content: ['8年內練出45萬即戰力', '義務役1年，前20週美軍級實彈訓練', '教召改制：8年4次，每次14天全實彈'] },
                     { sub: '不對稱武器', content: ['海馬士 600輛 + 2萬枚火箭', '無人機 10萬架 (飽和攻擊)', '戰術目標：第一波殲滅10萬登陸敵軍'] },
@@ -87,9 +144,8 @@
                 title: '資訊清零戰',
                 subtitle: '拒絕被演算法撕裂',
                 color: 'blue',
-                icon: <Icons.Wifi size={32} />,
+                icon: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>',
                 stats: { label: 'INT', value: 95, max: 100 },
-                desc: '打破同溫層 + 社會對話',
                 details: [
                     { sub: '系統端：立法強制', content: ['修訂《數位中介服務法》', '演算法強制每日推播 20% 對立觀點', '防止極端言論綁架大腦'] },
                     { sub: '用戶端：技術賦權', content: ['推廣免費「反泡泡App」', 'AI 自動偵測並平衡資訊來源'] },
@@ -101,9 +157,8 @@
                 title: '社會安防網',
                 subtitle: '黃賭毒徹底斷根',
                 color: 'green',
-                icon: <Icons.Gavel size={32} />,
+                icon: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>',
                 stats: { label: 'DEF', value: 92, max: 100 },
-                desc: '掐死金流 + 司法重裝',
                 details: [
                     { sub: '掐死收益鏈', content: ['線上博弈實名制，虛擬貨幣全追緝', '毒品三級改二級', '截斷援交平台金流'] },
                     { sub: '反滲透與制裁', content: ['黑道背景終身禁選里長以上公職', '高風險警職 3年強制輪調'] },
@@ -115,9 +170,8 @@
                 title: '經濟強韌性',
                 subtitle: '打破低薪魔咒',
                 color: 'purple',
-                icon: <Icons.Hammer size={32} />,
+                icon: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25V2.75A2.75 2.75 0 0 0 16 0h-2.25c-.85 0-1.65.33-2.25.93L10.25 2.18"/><path d="M7 8l-4 4"/></svg>',
                 stats: { label: 'ECO', value: 90, max: 100 },
-                desc: '產業轉型 + 技職復興',
                 details: [
                     { sub: '產業結構重組', content: ['拒絕「低成本」成癮症 (低水電/低工資)', '開徵資源使用稅，強制轉型高值化', '利潤回歸技術，而非壓榨'] },
                     { sub: '解決學歷通膨', content: ['技職尊嚴復興：縮減大學，挹注技職', '目標：水電/焊接師薪資 > 行政文員', '打破「畢業即失業」迴圈'] },
@@ -126,184 +180,108 @@
             }
         ];
 
-        // Component: Intro Screen
-        const IntroScreen = ({ onStart }) => {
-            const [text, setText] = useState('');
-            const fullText = "> LOADING PROTOCOL: HEDGEHOG_2035...\n> ACCESS GRANTED.";
+        // 樣式設定
+        const THEMES = {
+            red: { border: 'border-red-500/50', text: 'text-red-400', bg: 'from-red-950/20', bar: 'bg-red-500', point: 'bg-red-500', borderLight: 'border-red-500/30' },
+            blue: { border: 'border-blue-500/50', text: 'text-blue-400', bg: 'from-blue-950/20', bar: 'bg-blue-500', point: 'bg-blue-500', borderLight: 'border-blue-500/30' },
+            green: { border: 'border-emerald-500/50', text: 'text-emerald-400', bg: 'from-emerald-950/20', bar: 'bg-emerald-500', point: 'bg-emerald-500', borderLight: 'border-emerald-500/30' },
+            purple: { border: 'border-purple-500/50', text: 'text-purple-400', bg: 'from-purple-950/20', bar: 'bg-purple-500', point: 'bg-purple-500', borderLight: 'border-purple-500/30' }
+        };
+
+        // 打字動畫
+        const introText = "> LOADING PROTOCOL: HEDGEHOG_2035...\n> ACCESS GRANTED.";
+        let i = 0;
+        const speed = 40;
+        function typeWriter() {
+            if (i < introText.length) {
+                document.getElementById("typing-text").innerHTML += introText.charAt(i);
+                i++;
+                setTimeout(typeWriter, speed);
+            }
+        }
+
+        // 啟動 App
+        function startApp() {
+            document.getElementById("intro-screen").classList.add("hidden");
+            document.getElementById("main-app").classList.remove("hidden");
+            renderCards();
+        }
+
+        // 產生卡片
+        function renderCards() {
+            const container = document.getElementById("cards-container");
+            let html = '';
             
-            useEffect(() => {
-                let index = 0;
-                const timer = setInterval(() => {
-                    setText(fullText.slice(0, index));
-                    index++;
-                    if (index > fullText.length) clearInterval(timer);
-                }, 40);
-                return () => clearInterval(timer);
-            }, []);
-
-            return (
-                <div className="fixed inset-0 bg-[#050505] z-50 flex flex-col items-center justify-center p-4">
-                    <div className="max-w-md w-full font-mono text-green-500 text-sm mb-8 h-20 whitespace-pre-line leading-relaxed">
-                        {text}<span className="typing-cursor"></span>
+            STRATEGIES.forEach((item, index) => {
+                const theme = THEMES[item.color];
+                html += `
+                <div onclick="openModal(${index})" class="bg-gradient-to-b ${theme.bg} to-black/40 border ${theme.border} rounded-xl p-5 active:scale-[0.98] transition-transform cursor-pointer">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 rounded-lg bg-white/5 ${theme.text}">${item.icon}</div>
+                        <svg class="text-gray-500" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
-                    <button 
-                        onClick={onStart}
-                        className="group relative px-8 py-4 bg-transparent border border-green-500 text-green-500 rounded active:bg-green-500 active:text-black transition-colors"
-                    >
-                        <span className="font-bold text-lg tracking-widest flex items-center gap-2 font-sci-fi">
-                            ENTER SYSTEM <Icons.ChevronRight size={18} />
-                        </span>
-                    </button>
-                </div>
-            );
-        };
-
-        // Component: Stat Bar
-        const StatBar = ({ label, value, max, color }) => {
-            const colors = {
-                red: 'bg-red-500', blue: 'bg-blue-500', green: 'bg-emerald-500', purple: 'bg-purple-500'
-            };
-            return (
-                <div className="flex items-center gap-2 w-full font-mono text-xs">
-                    <span className="font-bold w-8 text-right opacity-70">{label}</span>
-                    <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div className={`h-full ${colors[color]}`} style={{ width: `${(value/max)*100}%` }}></div>
+                    <h3 class="text-xl font-bold text-white mb-1">${item.title}</h3>
+                    <p class="text-xs font-mono mb-4 opacity-80 ${theme.text}">${item.subtitle}</p>
+                    <div class="bg-black/40 p-2 rounded mb-3">
+                         <div class="flex items-center gap-2 w-full font-mono text-xs text-gray-300">
+                            <span class="font-bold w-8 text-right opacity-70">${item.stats.label}</span>
+                            <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full ${theme.bar}" style="width: ${(item.stats.value/item.stats.max)*100}%"></div>
+                            </div>
+                            <span class="w-6 text-right">${item.stats.value}</span>
+                        </div>
                     </div>
-                    <span className="w-6 text-right">{value}</span>
-                </div>
-            );
-        };
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
 
-        // Component: Detail Modal
-        const DetailModal = ({ strategy, onClose }) => {
-            if (!strategy) return null;
+        // 開啟 Modal
+        function openModal(index) {
+            const item = STRATEGIES[index];
+            const theme = THEMES[item.color];
+            const modalOverlay = document.getElementById("modal-overlay");
+            const modalContent = document.getElementById("modal-content");
             
-            const colorStyles = {
-                red: { title: 'text-red-400', border: 'border-red-500/30', point: 'bg-red-500' },
-                blue: { title: 'text-blue-400', border: 'border-blue-500/30', point: 'bg-blue-500' },
-                green: { title: 'text-emerald-400', border: 'border-emerald-500/30', point: 'bg-emerald-500' },
-                purple: { title: 'text-purple-400', border: 'border-purple-500/30', point: 'bg-purple-500' }
-            }[strategy.color];
+            // 設定邊框顏色
+            modalContent.className = `bg-[#0a0a12] w-full max-w-2xl h-[85vh] md:h-auto md:max-h-[85vh] rounded-t-2xl md:rounded-xl border shadow-2xl overflow-hidden flex flex-col modal-enter ${theme.borderLight}`;
 
-            return (
-                <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200" onClick={onClose}>
-                    <div className={`bg-[#0a0a12] w-full max-w-2xl h-[85vh] md:h-auto md:max-h-[85vh] rounded-t-2xl md:rounded-xl border shadow-2xl overflow-hidden flex flex-col ${colorStyles.border}`} onClick={e => e.stopPropagation()}>
-                        
-                        <div className="sticky top-0 bg-[#0a0a12] z-10 border-b border-white/10 p-4 flex justify-between items-center">
-                            <h2 className="text-xl font-bold text-white">{strategy.title}</h2>
-                            <button onClick={onClose} className="p-2 bg-white/10 rounded-full text-white"><Icons.X size={20} /></button>
-                        </div>
+            let detailsHtml = '';
+            item.details.forEach(detail => {
+                let listHtml = '';
+                detail.content.forEach(li => {
+                    listHtml += `<li class="flex items-start gap-3 text-gray-300 text-sm leading-relaxed"><span class="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${theme.point}"></span>${li}</li>`;
+                });
+                
+                detailsHtml += `
+                <div class="bg-white/5 rounded-lg p-4 border border-white/5">
+                    <h3 class="font-bold mb-2 flex items-center gap-2 uppercase tracking-wide text-sm ${theme.text}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg> 
+                        ${detail.sub}
+                    </h3>
+                    <ul class="space-y-2">${listHtml}</ul>
+                </div>`;
+            });
 
-                        <div className="p-6 overflow-y-auto flex-1 space-y-6">
-                            {strategy.details.map((detail, idx) => (
-                                <div key={idx} className="bg-white/5 rounded-lg p-4 border border-white/5">
-                                    <h3 className={`font-bold mb-2 flex items-center gap-2 uppercase tracking-wide text-sm ${colorStyles.title}`}>
-                                        <Icons.Crosshair size={14} /> {detail.sub}
-                                    </h3>
-                                    <ul className="space-y-2">
-                                        {detail.content.map((item, i) => (
-                                            <li key={i} className="flex items-start gap-3 text-gray-300 text-sm leading-relaxed">
-                                                <span className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${colorStyles.point}`}></span>
-                                                {item}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+            modalContent.innerHTML = `
+                <div class="sticky top-0 bg-[#0a0a12] z-10 border-b border-white/10 p-4 flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-white">${item.title}</h2>
+                    <button onclick="closeModal()" class="p-2 bg-white/10 rounded-full text-white"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 </div>
-            );
-        };
+                <div class="p-6 overflow-y-auto flex-1 space-y-6">${detailsHtml}</div>
+            `;
 
-        // Main App
-        const App = () => {
-            const [started, setStarted] = useState(false);
-            const [selectedStrategy, setSelectedStrategy] = useState(null);
+            modalOverlay.classList.remove("hidden");
+        }
 
-            if (!started) return <IntroScreen onStart={() => setStarted(true)} />;
+        // 關閉 Modal
+        function closeModal() {
+            document.getElementById("modal-overlay").classList.add("hidden");
+        }
 
-            return (
-                <div className="min-h-screen pb-12 relative">
-                    <div className="scanline"></div>
-                    <div className="fixed inset-0 opacity-20 pointer-events-none" style={{backgroundImage: 'linear-gradient(rgba(50, 255, 50, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(50, 255, 50, 0.05) 1px, transparent 1px)', backgroundSize: '30px 30px'}}></div>
+        // 初始化
+        window.onload = typeWriter;
 
-                    <nav className="sticky top-0 z-40 bg-[#050505]/90 backdrop-blur border-b border-white/10 px-4 py-3 flex justify-between items-center">
-                        <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 bg-yellow-500 rounded flex items-center justify-center text-black font-black text-xs">TW</div>
-                            <span className="font-bold text-white tracking-wider text-sm font-sci-fi">HEDGEHOG <span className="text-yellow-500">2035</span></span>
-                        </div>
-                        <div className="text-[10px] text-yellow-500 font-mono">@youchange.cansee</div>
-                    </nav>
-
-                    <main className="px-4 py-8 max-w-5xl mx-auto space-y-8 relative z-10">
-                        <div className="text-center space-y-4">
-                            <div className="inline-block px-3 py-1 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-mono tracking-widest rounded-full">
-                                <Icons.Lock size={10} className="inline mr-1" /> CLASSIFIED
-                            </div>
-                            <h1 className="text-3xl md:text-5xl font-black text-white leading-tight">
-                                打造全球最硬<br/>
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500">最聰明的刺蝟島</span>
-                            </h1>
-                            <p className="text-gray-400 text-sm md:text-base max-w-2xl mx-auto">
-                                「我們不是在準備打仗，我們是在準備讓對方<span className="text-white font-bold border-b border-yellow-500">不敢打</span>。」
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {STRATEGIES.map(strategy => {
-                                const styles = {
-                                    red: { border: 'border-red-500/50', text: 'text-red-400', bg: 'from-red-950/20' },
-                                    blue: { border: 'border-blue-500/50', text: 'text-blue-400', bg: 'from-blue-950/20' },
-                                    green: { border: 'border-emerald-500/50', text: 'text-emerald-400', bg: 'from-emerald-950/20' },
-                                    purple: { border: 'border-purple-500/50', text: 'text-purple-400', bg: 'from-purple-950/20' }
-                                }[strategy.color];
-                                
-                                return (
-                                    <div key={strategy.id} onClick={() => setSelectedStrategy(strategy)} className={`bg-gradient-to-b ${styles.bg} to-black/40 border ${styles.border} rounded-xl p-5 active:scale-[0.98] transition-transform cursor-pointer`}>
-                                        <div className="flex items-start justify-between mb-4">
-                                            <div className={`p-3 rounded-lg bg-white/5 ${styles.text}`}>{strategy.icon}</div>
-                                            <Icons.ChevronRight size={20} className="text-gray-500" />
-                                        </div>
-                                        <h3 className="text-xl font-bold text-white mb-1">{strategy.title}</h3>
-                                        <p className={`text-xs font-mono mb-4 opacity-80 ${styles.text}`}>{strategy.subtitle}</p>
-                                        <div className="bg-black/40 p-2 rounded mb-3">
-                                            <StatBar label={strategy.stats.label} value={strategy.stats.value} max={strategy.stats.max} color={strategy.color} />
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        <div className="rounded-xl border border-purple-500/30 bg-purple-900/10 p-6 relative overflow-hidden">
-                            <div className="absolute -right-4 -top-4 opacity-10 text-purple-500"><Icons.Cpu size={120} /></div>
-                            <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2 relative z-10">
-                                <Icons.Zap size={18} className="text-yellow-400" /> 李鴻源觀點整合
-                            </h2>
-                            <div className="space-y-4 relative z-10">
-                                <div>
-                                    <h3 className="text-purple-400 font-bold text-sm mb-1">拒絕低成本成癮</h3>
-                                    <p className="text-gray-400 text-xs leading-relaxed">徹底檢討「低水電、低工資」換出口的模式，這導致企業不轉型，利潤未分配給員工。</p>
-                                </div>
-                                <div>
-                                    <h3 className="text-purple-400 font-bold text-sm mb-1">技職尊嚴復興</h3>
-                                    <p className="text-gray-400 text-xs leading-relaxed">縮減無效大學學歷，讓「水電技師、焊接師」薪資高於行政文員。給年輕人未來感。</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <footer className="text-center py-6 text-[10px] text-gray-600 font-mono">
-                            TAIWAN 2035 SURVIVAL ROADMAP<br/>DESIGNED BY @youchange.cansee
-                        </footer>
-                    </main>
-
-                    {selectedStrategy && <DetailModal strategy={selectedStrategy} onClose={() => setSelectedStrategy(null)} />}
-                </div>
-            );
-        };
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
     </script>
 </body>
 </html>
